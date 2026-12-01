@@ -1,0 +1,28 @@
+{
+  "slug": "lru-vs-semantic-baseline",
+  "title": "LRU vs semantic-routing cache: hit rate on MS MARCO queries",
+  "question": "At what similarity threshold does semantic-routing beat LRU on real query traces, and where does it start returning wrong-intent hits?",
+  "hypothesis": "Semantic routing will beat LRU hit-rate at thresholds ~0.85-0.90, but precision (semantic hits that are actually intent-correct) will collapse below 0.90, making the crossover point where *useful* hit-rate peaks narrower than the raw hit-rate curve suggests.",
+  "method": "Load ~5k queries from the MS MARCO dev set (via HuggingFace datasets, capped). Embed with sentence-transformers/all-MiniLM-L6-v2 on CPU. Simulate a streaming cache of fixed capacity (e.g. 500 entries) under three policies: (1) exact-match LRU, (2) semantic routing with cosine thresholds swept over {0.80, 0.85, 0.88, 0.90, 0.92, 0.95}, (3) oracle (infinite cache). For semantic hits, judge 'intent-correct' by checking whether the cached query shares the MS MARCO query_id cluster / passage relevance \u2014 approximate by cosine>0.95 with a held-out reference embedding. Report hit-rate, intent-precision, and effective hit-rate (hit_rate * precision) per threshold.",
+  "dataset": "ms_marco v1.1 dev split from HuggingFace datasets, subsampled to 5000 queries",
+  "metrics": [
+    "effective hit-rate (hit_rate * intent_precision)",
+    "raw hit-rate",
+    "intent precision at threshold"
+  ],
+  "requirements": [
+    "sentence-transformers",
+    "datasets",
+    "numpy",
+    "scikit-learn",
+    "matplotlib",
+    "pandas"
+  ],
+  "expected_artifacts": [
+    "experiments/lru-vs-semantic-baseline/results.json",
+    "experiments/lru-vs-semantic-baseline/hitrate_vs_threshold.png",
+    "experiments/lru-vs-semantic-baseline/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README explicitly flags that 'LRU is a stronger baseline than I expected' and that similarity routing is fragile around 0.89-0.93 \u2014 but there are no real numbers behind either claim. This produces the first honest baseline curve on real retrieval traffic, directly addresses the 'replace synthetic traffic' next-step, and gives a concrete threshold recommendation (or kills the semantic-routing idea) before investing more in the neural predictor."
+}
