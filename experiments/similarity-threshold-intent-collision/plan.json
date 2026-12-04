@@ -1,0 +1,30 @@
+{
+  "slug": "similarity-threshold-intent-collision",
+  "title": "When does semantic routing confuse different intents?",
+  "question": "At what cosine similarity threshold does semantic cache routing start returning embeddings for queries with different underlying intents?",
+  "hypothesis": "The README notes that 'reset password' vs 'reset settings' sit at 0.89-0.93 cosine in small embedding models. I expect the precision/recall tradeoff for 'same-intent' routing to degrade sharply between 0.85 and 0.95, with no threshold achieving both >0.9 precision and >0.5 recall \u2014 meaning fixed-threshold similarity routing is fundamentally limited and needs either intent-aware calibration or per-cluster thresholds.",
+  "method": "Build a labeled pair dataset from MS MARCO / Quora Question Pairs (both on HuggingFace, small subsets, ~2000 pairs) where labels indicate same-intent vs different-intent. Encode with two small sentence-transformers models (all-MiniLM-L6-v2, paraphrase-MiniLM-L3-v2). Sweep cosine thresholds from 0.70 to 0.98 in 0.01 steps, computing precision/recall/F1 for 'route to cached result' decisions. Report confusion-pair examples near the decision boundary (the false-positive cases are the ones that would silently return wrong embeddings in production).",
+  "dataset": "HuggingFace 'quora' or 'glue/qqp' validation split (~2k sampled pairs with duplicate/non-duplicate labels).",
+  "metrics": [
+    "precision at threshold",
+    "recall at threshold",
+    "F1 vs threshold curve",
+    "count of high-similarity false positives"
+  ],
+  "requirements": [
+    "sentence-transformers",
+    "datasets",
+    "scikit-learn",
+    "matplotlib",
+    "numpy",
+    "pandas"
+  ],
+  "expected_artifacts": [
+    "experiments/similarity-threshold-intent-collision/results.json",
+    "experiments/similarity-threshold-intent-collision/threshold_sweep.png",
+    "experiments/similarity-threshold-intent-collision/false_positives.csv",
+    "experiments/similarity-threshold-intent-collision/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README's most concrete open finding is that similarity routing is fragile at 0.92 cosine \u2014 but that's an anecdote, not a measurement. This experiment turns the anecdote into a quantified precision/recall curve on a labeled dataset, which is the actual evidence needed before deploying semantic routing. It also directly supports the reliability/safety angle: silently returning the wrong cached embedding is a correctness bug, not just a performance tradeoff, and quantifying how often it happens is exactly the kind of measurable safeguard this repo should produce."
+}
