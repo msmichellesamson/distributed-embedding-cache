@@ -1,0 +1,35 @@
+{
+  "config": {
+    "seed": 42,
+    "n_templates": 200,
+    "n_clusters": 20,
+    "n_sessions": 2000,
+    "avg_session_len": 6,
+    "cache_capacity": 50,
+    "top_k_precompute": 3
+  },
+  "predictors": {
+    "uniform_random": {
+      "hit_rate": 0.4427556583512308,
+      "precision_at_k": 0.1488518090203205,
+      "mean_latency_ms": 0.0045010335369320385,
+      "p95_latency_ms": 0.004575999980716006,
+      "n_predictions": 6053
+    },
+    "ngram_bi_tri": {
+      "hit_rate": 0.7464067404592764,
+      "precision_at_k": 0.6633074508508178,
+      "mean_latency_ms": 0.004220639848066938,
+      "p95_latency_ms": 0.005989000044337445,
+      "n_predictions": 6053
+    },
+    "neural_meanpool": {
+      "hit_rate": 0.32083264496943664,
+      "precision_at_k": 0.13530480753345447,
+      "mean_latency_ms": 0.009280406740532434,
+      "p95_latency_ms": 0.014040999985809322,
+      "n_predictions": 6053
+    }
+  },
+  "notes": "Neural latency excludes cost of re-embedding the live query. Treat it as a lower bound on the serving-time cost."
+}
