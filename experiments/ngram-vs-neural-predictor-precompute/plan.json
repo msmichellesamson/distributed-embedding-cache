@@ -1,0 +1,27 @@
+{
+  "slug": "ngram-vs-neural-predictor-precompute",
+  "title": "N-gram vs neural predictor for cache pre-warming",
+  "question": "Does a lightweight n-gram session predictor match a small neural predictor at pre-warming an embedding cache, once you account for predictor latency?",
+  "hypothesis": "On short session traces, a bigram/trigram predictor over query clusters will achieve within 5 points of hit-rate of a small MiniLM-based next-query retriever, while costing 10-100x less CPU per prediction. The README already flags this as the next thing to try before reaching for a neural predictor.",
+  "method": "Build synthetic session traces (N=2000 sessions, avg length 6) by sampling intent chains from a small set of MS MARCO-style query clusters with a known transition matrix, so there's real sequential structure to predict. Cluster queries with sentence-transformers (all-MiniLM-L6-v2, CPU) once offline. Implement three predictors: (1) uniform-random baseline, (2) bigram+trigram over cluster IDs with backoff, (3) neural: embed session history mean-pool and retrieve nearest cluster centroid. For each, simulate a fixed-capacity cache (size=50) with precompute of top-k=3 predictions per step; measure hit-rate, precision@3, and per-prediction wall-clock. Plot hit-rate vs predictor latency Pareto curve.",
+  "dataset": "Synthetic session traces generated from a hand-built intent transition matrix over ~200 query templates drawn from a small MS MARCO sample (cached locally, <5MB). Fully reproducible via seed.",
+  "metrics": [
+    "cache hit-rate under fixed capacity",
+    "predictor latency (ms/prediction)",
+    "precision@3 of next-cluster prediction"
+  ],
+  "requirements": [
+    "sentence-transformers",
+    "scikit-learn",
+    "numpy",
+    "pandas",
+    "matplotlib"
+  ],
+  "expected_artifacts": [
+    "experiments/ngram-vs-neural-predictor-precompute/results.json",
+    "experiments/ngram-vs-neural-predictor-precompute/pareto.png",
+    "experiments/ngram-vs-neural-predictor-precompute/findings.md"
+  ],
+  "expected_runtime_seconds": 180,
+  "why_this_next": "The README explicitly lists 'try a lighter predictor (n-gram or sparse retrieval over history) before reaching for a neural one' as a next step, and the earlier experiment on similarity thresholds already established that the semantic layer is fragile. This directly tests whether the precompute predictor \u2014 the most expensive moving part \u2014 actually needs to be neural, which is the core cost/benefit question for the whole architecture."
+}
