@@ -40,9 +40,6 @@ Terraform for GCE + a small k8s manifest. I built this as much to learn the
 
 ## What I'm finding (so far)
 
-I haven't run a real benchmark on production-like traffic yet — I have synthetic
-sessions only. From those:
-
 - Similarity routing is fragile. A threshold of `0.92` cosine looks safe in
   isolation but breaks down when queries are paraphrases of *different* underlying
   intents (e.g. `"reset password"` vs `"reset settings"` are 0.89-0.93 in
@@ -51,21 +48,21 @@ sessions only. From those:
   on the request path, you save nothing. It has to be background-only, which
   means staleness is now a thing I have to reason about.
 - LRU is a stronger baseline than I expected for sessions with low semantic drift.
+- **N-gram vs neural predictor for pre-warming ([findings](experiments/ngram-vs-neural-predictor-precompute/findings.md)):** on 1,000 synthetic test sessions, a bigram+trigram predictor hit 0.746 cache hit-rate and 0.663 precision@3; a mean-pool neural predictor landed at 0.321 — 12 points *below* random (0.443). Both sit under 0.01ms/prediction, so latency isn't the story: mean-pooling session history in embedding space loses the sequential transition structure that n-gram exploits directly.
 
 ## What I'd do next
 
-- Replace synthetic traffic with a real dataset (MS MARCO sessions or BEIR query logs)
-- Measure carbon cost properly — wall-clock latency isn't the right denominator,
-  GPU-seconds-saved per cache lookup is
-- Try a lighter predictor (n-gram or sparse retrieval over history) before
-  reaching for a neural one
-- Compare against vLLM's PagedAttention-style block reuse adapted for embeddings
+- Replace synthetic traffic with a real dataset (MS MARCO sessions or BEIR query logs) — the n-gram model's advantage likely compresses when real session traces have sparser, noisier transitions, so the interesting question is where it breaks
+- Test the n-gram predictor on higher-entropy transition matrices and cold-start sessions (short history, no bigram coverage) to find the regime where a neural fallback might recover ground
+- Measure carbon cost properly — wall-clock latency isn't the right denominator, GPU-seconds-saved per cache lookup is
+- Profile the neural predictor with live re-embedding included; the current 0.0093ms is a lower bound that excludes the cost of embedding the live query at serving time
+- Explore sparse retrieval (BM25 over cluster-ID sequences) as a middle path before concluding n-gram is the final answer
 
 ## Status
 
-Early exploration. The architecture works end-to-end, the experimental
-results don't exist yet. Treat the numbers in any docstring as aspirational
-until I have real benchmarks.
+Early exploration. The architecture works end-to-end; the n-gram vs neural experiment
+is the first real benchmark, run on synthetic sessions only. Treat findings as
+directional until validated on real retrieval traces.
 
 ## References
 
